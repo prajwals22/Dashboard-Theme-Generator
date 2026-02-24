@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Dummy Dashboard Theme Generator</title>
+  <link rel="stylesheet" href="styles.css" />
+  <style>
+    :root{
+  --primary: #2b6cb0;
+  --accent: #ed8936;
+  --muted: #f1f5f9;
+  --text: #0f172a;
+  --bg: #ffffff;
+  --tile-bg: rgba(255,255,255,0.06);
+  --glass: rgba(255,255,255,0.06);
+}
+
+*{box-sizing:border-box}
+html,body{
+  height:100%;
+  margin:0;
+  font-family:Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  background: linear-gradient(180deg,var(--bg), #f7f9fc 120%);
+  color:var(--text);
+  overflow:hidden; /* no scroll */
+}
+
+#app{
+  display:flex;
+  height:100vh;
+  gap:16px;
+  padding:16px;
+}
+
+/* Controls panel */
+#controls{
+  width:320px;
+  background:rgba(255,255,255,0.03);
+  border-radius:12px;
+  padding:16px;
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  box-shadow: 0 8px 30px rgba(15,23,42,0.08);
+  backdrop-filter: blur(6px);
+  min-width:260px;
+}
+
+#controls h2{margin:0 0 6px 0}
+#controls label{
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  font-size:13px;
+}
+#controls select, #controls input[type=file]{
+  padding:10px;
+  border-radius:8px;
+  border:1px solid rgba(15,23,42,0.04);
+  background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));
+}
+.buttons{display:flex;gap:8px;margin-top:6px}
+#generateBtn, #refreshBtn{
+  flex:1;
+  padding:10px 12px;
+  border-radius:8px;
+  border:0;
+  cursor:pointer;
+  font-weight:600;
+  background:var(--primary);
+  color:white;
+}
+#refreshBtn{background:var(--accent)}
+#visualOptions{display:flex;flex-wrap:wrap;gap:8px}
+#visualOptions button{
+  padding:8px 10px;border-radius:8px;border:0;background:rgba(15,23,42,0.05);cursor:pointer;
+}
+
+/* Preview area */
+#previewWrap{
+  flex:1;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  overflow:hidden;
+}
+
+#dashboardWrapper{
+  width:1100px; /* default; will be scaled */
+  height:700px;
+  border-radius:8px;
+  box-shadow:0 18px 40px rgba(2,6,23,0.12);
+  border:1px solid rgba(2,6,23,0.05);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(255,255,255,0.92));
+}
+
+/* header */
+#dashHeader{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  padding:14px 18px;
+  border-bottom:1px solid rgba(2,6,23,0.03);
+  background:linear-gradient(90deg,var(--primary), rgba(255,255,255,0.02));
+  color:white;
+}
+#logoHolder{
+  width:56px;height:56px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,0.12);display:flex;align-items:center;justify-content:center;
+}
+#logoHolder img{max-width:100%;max-height:100%;display:block}
+#dashTitle h1{margin:0;font-size:18px}
+#dashTitle p{margin:2px 0 0 0;font-size:12px;opacity:0.9}
+#headerActions{margin-left:auto}
+#headerActions button{border:0;background:rgba(255,255,255,0.08);color:white;padding:8px;border-radius:8px;cursor:pointer}
+
+/* grid */
+#dashGrid{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  grid-auto-rows:1fr;
+  gap:12px;
+  padding:12px;
+  flex:1;
+  background:linear-gradient(180deg, rgba(255,255,255,0.0), rgba(255,255,255,0.01));
+}
+.tile{
+  background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+  border-radius:10px;
+  padding:10px;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  cursor:pointer;
+  border:1px solid rgba(2,6,23,0.03);
+}
+.tile.selected{outline:3px solid rgba(0,0,0,0.06);box-shadow:0 8px 20px rgba(2,6,23,0.06)}
+
+/* tile header area for KPI or titles */
+.tile .tileHeader{display:flex;justify-content:space-between;align-items:center;font-size:13px;margin-bottom:6px}
+.tile .canvasWrap{flex:1;display:flex;align-items:center;justify-content:center}
+
+/* footer */
+#dashFooter{padding:8px 12px;border-top:1px solid rgba(2,6,23,0.03);font-size:12px;color:rgba(15,23,42,0.6);background:transparent}
+
+/* Small screens: scale down preview to fit */
+@media (max-width:1200px){
+  #controls{display:none}
+  #app{padding:8px}
+}
+
+/* make things theme-aware */
+.headerAccent{
+  color:var(--text);
+}
+
+  </style>
+</head>
+<body>
+  <div id="app">
+    <aside id="controls">
+      <h2>Theme Generator</h2>
+
+      <label>Dashboard Type
+        <select id="dashboardType">
+          <option value="Sales">Sales Dashboard</option>
+          <option value="Purchase">Purchase Dashboard</option>
+          <option value="Finance">Finance Dashboard</option>
+          <option value="Inventory">Inventory Dashboard</option>
+        </select>
+      </label>
+
+      <label>Page Size
+        <select id="pageSize">
+          <!-- Power BI common page sizes (in px) -->
+          <option value="800x600">16:9 (800×450) — Wide</option>
+          <option value="1200x800">16:10 (1200×750)</option>
+          <option value="1280x720">720p (1280×720)</option>
+          <option value="1024x768">Standard (1024×768)</option>
+          <option value="1080x1920">Portrait (1080×1920)</option>
+        </select>
+      </label>
+
+      <label>Upload Client Logo
+        <input id="logoInput" type="file" accept="image/*" />
+      </label>
+
+      <div class="buttons">
+        <button id="generateBtn">Generate Dashboard Theme</button>
+        <button id="refreshBtn" title="New random theme">Refresh</button>
+      </div>
+
+      <hr />
+
+      <h3>Visual Options</h3>
+      <p>Select a visual type to apply to the selected tile.</p>
+      <div id="visualOptions">
+        <button data-visual="bar">Bar Chart</button>
+        <button data-visual="line">Line Chart</button>
+        <button data-visual="pie">Pie Chart</button>
+        <button data-visual="donut">Donut</button>
+        <button data-visual="waterfall">Waterfall</button>
+        <button data-visual="filter">Filter</button>
+        <button data-visual="kpi">KPI</button>
+      </div>
+
+      <p class="hint">Click any tile on the dashboard to select it, then click a visual option to change it.</p>
+    </aside>
+
+    <main id="previewWrap">
+      <div id="dashboardWrapper">
+        <header id="dashHeader">
+          <div id="logoHolder">
+            <img id="clientLogo" alt="client logo" src="" />
+          </div>
+          <div id="dashTitle">
+            <h1 id="titleText">Dashboard Title</h1>
+            <p id="subtitleText">Type • Size</p>
+          </div>
+
+          <div id="headerActions">
+            <button id="refreshSmall" title="Refresh theme">🔄</button>
+          </div>
+        </header>
+
+        <section id="dashGrid" aria-label="Dashboard grid">
+          <!-- 6 tiles -->
+          <div class="tile" data-index="0"></div>
+          <div class="tile" data-index="1"></div>
+          <div class="tile" data-index="2"></div>
+          <div class="tile" data-index="3"></div>
+          <div class="tile" data-index="4"></div>
+          <div class="tile" data-index="5"></div>
+        </section>
+
+        <footer id="dashFooter">
+          <small>Generated theme — simulated real-time visuals</small>
+        </footer>
+      </div>
+    </main>
+  </div>
+
+  <canvas id="extractCanvas" style="display:none;"></canvas>
+
+  <script src="script.js"></script>
+  <script>
+    /* script.js
+   - Handles logo color extraction
+   - Builds theme (CSS vars)
+   - Draws simulated visuals into tiles
+   - Refresh & visual switching logic
+*/
+
+(() => {
+  // Elements
+  const dashboardType = document.getElementById('dashboardType');
+  const pageSize = document.getElementById('pageSize');
+  const logoInput = document.getElementById('logoInput');
+  const generateBtn = document.getElementById('generateBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const refreshSmall = document.getElementById('refreshSmall');
+  const clientLogo = document.getElementById('clientLogo');
+  const titleText = document.getElementById('titleText');
+  const subtitleText = document.getElementById('subtitleText');
+  const dashGrid = document.getElementById('dashGrid');
+  const tiles = Array.from(document.querySelectorAll('.tile'));
+  const visualButtons = document.querySelectorAll('#visualOptions button');
+  const extractCanvas = document.getElementById('extractCanvas');
+  const dashboardWrapper = document.getElementById('dashboardWrapper');
+
+  // State
+  let logoImage = null;
+  let dominant = ['#2b6cb0','#ed8936','#f7fafc'];
+  let theme = {};
+  let selectedTileIndex = 0;
+  let tileConfigs = []; // each tile: {visual: 'bar'|'line'... , data: []}
+
+  const DEFAULT_TILES = ['kpi','bar','donut','line','waterfall','filter'];
+
+  // Utility: parse size like "800x600" => {w,h}
+  function parseSize(s){
+    const [w,h] = s.split('x').map(n => parseInt(n,10));
+    return {w,h};
+  }
+
+  // Set dashboard size and scale to fit viewport without scrolling
+  function setPageSize(value){
+    const {w,h} = parseSize(value);
+    dashboardWrapper.style.width = w + 'px';
+    dashboardWrapper.style.height = h + 'px';
+
+    // scale wrapper to fit previewWrap
+    const previewWrap = document.getElementById('previewWrap');
+    const wrapW = previewWrap.clientWidth;
+    const wrapH = previewWrap.clientHeight;
+    const scale = Math.min(wrapW / w, wrapH / h, 1);
+    dashboardWrapper.style.transform = `scale(${scale})`;
+    dashboardWrapper.style.transformOrigin = 'center';
+  }
+
+  // Color helpers
+  function hexToRgb(hex){
+    hex = hex.replace('#','');
+    if(hex.length===3) hex = hex.split('').map(ch=>ch+ch).join('');
+    const int = parseInt(hex,16);
+    return {r:(int>>16)&255, g:(int>>8)&255, b:int&255};
+  }
+  function rgbToHex(r,g,b){
+    return '#'+[r,g,b].map(v => v.toString(16).padStart(2,'0')).join('');
+  }
+  function rgbToHsl(r,g,b){
+    r/=255;g/=255;b/=255;
+    const max=Math.max(r,g,b), min=Math.min(r,g,b);
+    let h,s,l=(max+min)/2;
+    if(max===min){h=s=0;} else {
+      const d = max-min;
+      s = l>0.5 ? d/(2-max-min) : d/(max+min);
+      switch(max){
+        case r: h = (g-b)/d + (g<b?6:0); break;
+        case g: h = (b-r)/d + 2; break;
+        case b: h = (r-g)/d + 4; break;
+      }
+      h /= 6;
+    }
+    return {h:h*360, s:s*100, l:l*100};
+  }
+  function hslToRgb(h,s,l){
+    h/=360; s/=100; l/=100;
+    if(s===0){ const v=Math.round(l*255); return {r:v,g:v,b:v}; }
+    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    const p = 2 * l - q;
+    const hue2rgb = (p,q,t) => {
+      if(t<0) t+=1;
+      if(t>1) t-=1;
+      if(t<1/6) return p + (q-p)*6*t;
+      if(t<1/2) return q;
+      if(t<2/3) return p + (q-p)*(2/3 - t)*6;
+      return p;
+    };
+    const r = Math.round(hue2rgb(p,q,h+1/3)*255);
+    const g = Math.round(hue2rgb(p,q,h)*255);
+    const b = Math.round(hue2rgb(p,q,h-1/3)*255);
+    return {r,g,b};
+  }
+
+  function luminance(r,g,b){
+    // relative luminance
+    const srgb = [r,g,b].map(v => v/255).map(v => v<=0.03928 ? v/12.92 : Math.pow((v+0.055)/1.055, 2.4));
+    return 0.2126*srgb[0] + 0.7152*srgb[1] + 0.0722*srgb[2];
+  }
+
+  // Build theme from primary palette (dominant colors)
+  function buildThemeFromPalette(pal){
+    // pal is array of hex strings (dominant colors)
+    const primary = pal[0] || '#2b6cb0';
+    const accent = pal[1] || shadeHex(primary, 30);
+    const muted = pal[2] || shadeHex(primary, 75);
+    // compute readable text color
+    const {r,g,b} = hexToRgb(primary);
+    const text = luminance(r,g,b) > 0.45 ? '#0b1724' : '#ffffff';
+    // compute background slightly desaturated
+    const bg = shadeHex(primary, 92);
+    const tileBg = `linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01))`;
+    theme = {primary, accent, muted, text, bg, tileBg};
+    applyThemeVars(theme);
+  }
+
+  function applyThemeVars(t){
+    const root = document.documentElement;
+    root.style.setProperty('--primary', t.primary);
+    root.style.setProperty('--accent', t.accent);
+    root.style.setProperty('--muted', t.muted);
+    root.style.setProperty('--text', t.text);
+    root.style.setProperty('--bg', t.bg);
+  }
+
+  // Shade hex toward white by percent (0..100) where higher = lighter
+  function shadeHex(hex, percent){
+    const {r,g,b} = hexToRgb(hex);
+    const t = percent/100;
+    const nr = Math.round(r + (255 - r)*t);
+    const ng = Math.round(g + (255 - g)*t);
+    const nb = Math.round(b + (255 - b)*t);
+    return rgbToHex(nr,ng,nb);
+  }
+
+  // Extract dominant colors from uploaded logo
+  function extractColorsFromImage(img, count = 3){
+    // draw scaled image onto canvas
+    const maxSample = 120; // width
+    const canvas = extractCanvas;
+    const ctx = canvas.getContext('2d');
+
+    const iw = img.width, ih = img.height;
+    const scale = Math.min(1, maxSample / Math.max(iw, ih));
+    const w = Math.max(20, Math.round(iw * scale));
+    const h = Math.max(20, Math.round(ih * scale));
+    canvas.width = w;
+    canvas.height = h;
+    ctx.clearRect(0,0,w,h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const data = ctx.getImageData(0,0,w,h).data;
+    const map = new Map();
+
+    // coarse quantization to reduce color variety
+    for(let i=0;i<data.length;i+=4){
+      const a = data[i+3];
+      if(a < 60) continue; // ignore near transparent
+      let r = data[i], g = data[i+1], b = data[i+2];
+      // reduce precision by shifting
+      r = (r >> 4) << 4;
+      g = (g >> 4) << 4;
+      b = (b >> 4) << 4;
+      const key = (r<<16) | (g<<8) | b;
+      map.set(key, (map.get(key)||0) + 1);
+    }
+
+    const sorted = Array.from(map.entries()).sort((a,b)=>b[1]-a[1]).slice(0, count);
+    const hexes = sorted.map(([k]) => {
+      const r = (k>>16)&255, g = (k>>8)&255, b = k&255;
+      return rgbToHex(r,g,b);
+    });
+
+    // Ensure at least count colors
+    while(hexes.length < count) hexes.push('#' + Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0'));
+    return hexes;
+  }
+
+  // Sample dataset generator for visuals
+  function sampleSeries(len = 7){
+    return Array.from({length:len}, (_,i) => {
+      const base = 40 + Math.round(Math.random()*160);
+      return Math.max(2, Math.round(base + Math.sin(i/2)*20 + (Math.random()-0.5)*50));
+    });
+  }
+
+  // Tile renderers: draw into tile elements; use canvas elements
+  function createCanvasForTile(tile){
+    let c = tile.querySelector('canvas');
+    if(!c){
+      c = document.createElement('canvas');
+      c.width = tile.clientWidth * devicePixelRatio;
+      c.height = tile.clientHeight * devicePixelRatio;
+      c.style.width = '100%';
+      c.style.height = '100%';
+      tile.appendChild(c);
+    } else {
+      c.width = tile.clientWidth * devicePixelRatio;
+      c.height = tile.clientHeight * devicePixelRatio;
+    }
+    return c;
+  }
+
+  function clearTile(tile){
+    tile.innerHTML = ''; // remove existing content
+  }
+
+  function drawKPI(tile, cfg){
+    tile.innerHTML = '';
+    const header = document.createElement('div');
+    header.className = 'tileHeader';
+    header.innerHTML = `<div>${cfg.title||'KPI'}</div><div style="font-weight:700;font-size:14px">${cfg.value||'₹ '+(Math.round(Math.random()*90000)+1000).toLocaleString()}</div>`;
+    tile.appendChild(header);
+    const body = document.createElement('div');
+    body.className = 'canvasWrap';
+    const big = document.createElement('div');
+    big.style.fontSize = '28px';
+    big.style.fontWeight = '800';
+    big.textContent = cfg.delta ? `${cfg.delta}%` : `${Math.round((Math.random()*10)+1)}%`;
+    big.style.color = 'var(--accent)';
+    body.appendChild(big);
+    tile.appendChild(body);
+  }
+
+  function drawBarChart(tile, cfg){
+    tile.innerHTML='';
+    const header = document.createElement('div');
+    header.className='tileHeader';
+    header.innerHTML = `<div>${cfg.title||'Bar Chart'}</div><div>${cfg.subtitle||'Monthly'}</div>`;
+    tile.appendChild(header);
+
+    const wrap = document.createElement('div');
+    wrap.className='canvasWrap';
+    const canvas = document.createElement('canvas');
+    canvas.style.width='100%';
+    canvas.style.height='100%';
+    wrap.appendChild(canvas);
+    tile.appendChild(wrap);
+
+    const ctx = canvas.getContext('2d');
+    const DPR = devicePixelRatio || 1;
+    canvas.width = tile.clientWidth * DPR;
+    canvas.height = (tile.clientHeight - header.clientHeight) * DPR;
+    ctx.scale(DPR, DPR);
+
+    const data = cfg.data || sampleSeries(6);
+    const padding = 14;
+    const w = canvas.width / DPR;
+    const h = canvas.height / DPR;
+    const barWidth = (w - padding*2) / data.length * 0.7;
+    const max = Math.max(...data) * 1.15;
+
+    data.forEach((val, i) => {
+      const x = padding + i * ((w - padding*2) / data.length) + ( ((w - padding*2)/data.length) - barWidth)/2;
+      const barH = (val / max) * (h - padding*3);
+      const y = h - padding - barH;
+      // gradient
+      const grad = ctx.createLinearGradient(x, y, x, y+barH);
+      grad.addColorStop(0, getComputedStyle(document.documentElement).getPropertyValue('--primary').trim());
+      grad.addColorStop(1, shadeHex(getComputedStyle(document.documentElement).getPropertyValue('--primary').trim(), 30));
+      ctx.fillStyle = grad;
+      roundRect(ctx, x, y, barWidth, barH, 6);
+      ctx.fill();
+
+      // small label
+      ctx.fillStyle = 'rgba(12,17,26,0.6)';
+      ctx.font = '10px system-ui, Arial';
+      ctx.fillText(val, x, y-6);
+    });
+  }
+
+  function drawLineChart(tile, cfg){
+    tile.innerHTML='';
+    const header = document.createElement('div');
+    header.className='tileHeader';
+    header.innerHTML = `<div>${cfg.title||'Line Chart'}</div><div>${cfg.subtitle||'Trend'}</div>`;
+    tile.appendChild(header);
+
+    const wrap = document.createElement('div');
+    wrap.className='canvasWrap';
+    const canvas = document.createElement('canvas');
+    canvas.style.width='100%'; canvas.style.height='100%';
+    wrap.appendChild(canvas);
+    tile.appendChild(wrap);
+
+    const ctx = canvas.getContext('2d');
+    const DPR = devicePixelRatio || 1;
+    canvas.width = tile.clientWidth * DPR;
+    canvas.height = (tile.clientHeight - header.clientHeight) * DPR;
+    ctx.scale(DPR, DPR);
+
+    const data = cfg.data || sampleSeries(8);
+    const padding = 18;
+    const w = canvas.width / DPR;
+    const h = canvas.height / DPR;
+    const max = Math.max(...data)*1.12;
+    const stepX = (w - padding*2)/(data.length-1);
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    ctx.beginPath();
+    data.forEach((v,i)=>{
+      const x = padding + i*stepX;
+      const y = h - padding - (v/max)*(h - padding*2);
+      if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+
+    // area under curve
+    ctx.globalAlpha = 0.12;
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    ctx.lineTo(padding + (data.length-1)*stepX, h - padding);
+    ctx.lineTo(padding, h - padding);
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  function drawPieChart(tile, cfg){
+    tile.innerHTML='';
+    const header = document.createElement('div');
+    header.className='tileHeader';
+    header.innerHTML = `<div>${cfg.title||'Pie'}</div><div>${cfg.subtitle||''}</div>`;
+    tile.appendChild(header);
+
+    const wrap = document.createElement('div');
+    wrap.className='canvasWrap';
+    const canvas = document.createElement('canvas');
+    canvas.style.width='100%'; canvas.style.height='100%';
+    wrap.appendChild(canvas);
+    tile.appendChild(wrap);
+
+    const ctx = canvas.getContext('2d');
+    const DPR = devicePixelRatio || 1;
+    canvas.width = tile.clientWidth * DPR;
+    canvas.height = (tile.clientHeight - header.clientHeight) * DPR;
+    ctx.scale(DPR, DPR);
+
+    const data = cfg.data || [30,20,25,15,10];
+    const w = canvas.width / DPR, h = canvas.height / DPR;
+    const cx = w/2, cy = h/2, r = Math.min(w,h)/3;
+    const total = data.reduce((a,b)=>a+b,0);
+    let a = -Math.PI/2;
+    const palette = generatePalette(6);
+    data.forEach((v,i)=>{
+      const fa = (v/total) * Math.PI*2;
+      ctx.beginPath();
+      ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,r,a,a+fa);
+      ctx.closePath();
+      ctx.fillStyle = palette[i%palette.length];
+      ctx.fill();
+      a += fa;
+    });
+  }
+
+  function drawDonutChart(tile, cfg){
+    // draw donut by drawing pie then inner circle
+    drawPieChart(tile, cfg);
+    const canvas = tile.querySelector('canvas');
+    const header = tile.querySelector('.tileHeader');
+    const ctx = canvas.getContext('2d');
+    const DPR = devicePixelRatio || 1;
+    ctx.save();
+    const w = canvas.width/DPR, h = canvas.height/DPR;
+    const cx = w/2, cy = h/2, r = Math.min(w,h)/3;
+    ctx.beginPath();
+    ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    ctx.arc(cx, cy, r*0.56, 0, Math.PI*2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawWaterfallChart(tile, cfg){
+    tile.innerHTML='';
+    const header = document.createElement('div');
+    header.className='tileHeader';
+    header.innerHTML = `<div>${cfg.title||'Waterfall'}</div><div>${cfg.subtitle||''}</div>`;
+    tile.appendChild(header);
+
+    const wrap = document.createElement('div');
+    wrap.className='canvasWrap';
+    const canvas = document.createElement('canvas');
+    canvas.style.width='100%'; canvas.style.height='100%';
+    wrap.appendChild(canvas);
+    tile.appendChild(wrap);
+
+    const ctx = canvas.getContext('2d');
+    const DPR = devicePixelRatio || 1;
+    canvas.width = tile.clientWidth * DPR;
+    canvas.height = (tile.clientHeight - header.clientHeight) * DPR;
+    ctx.scale(DPR, DPR);
+
+    const data = cfg.data || sampleSeries(7);
+    const w = canvas.width/DPR, h = canvas.height/DPR;
+    const padding = 16;
+    const slot = (w - padding*2) / data.length;
+    let running = 0;
+    const max = Math.max(...data.map(v=>Math.abs(v))) * data.length * 0.55 + Math.abs(running);
+    for(let i=0;i<data.length;i++){
+      const val = ((i%2===0)?1:-1) * data[i];
+      const x = padding + i*slot + slot*0.1;
+      const barW = slot*0.8;
+      const y0 = h - padding - ((running)/max)*(h - padding*2);
+      const y1 = h - padding - ((running+val)/max)*(h - padding*2);
+      const top = Math.min(y0,y1);
+      const barH = Math.abs(y1-y0);
+      ctx.fillStyle = val>=0 ? getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() : getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+      roundRect(ctx, x, top, barW, barH, 4);
+      ctx.fill();
+      running += val;
+    }
+  }
+
+  function drawFilter(tile, cfg){
+    tile.innerHTML='';
+    const header = document.createElement('div');
+    header.className='tileHeader';
+    header.innerHTML = `<div>${cfg.title||'Filters'}</div><div>${cfg.subtitle||''}</div>`;
+    tile.appendChild(header);
+
+    const wrap = document.createElement('div');
+    wrap.className='canvasWrap';
+    const ul = document.createElement('ul');
+    ul.style.listStyle='none';
+    ul.style.padding='0';
+    ul.style.margin='0';
+    ul.style.width='100%';
+    const samples = ['Region: West','Category: Frozen','Month: Nov','Customer: Top 10','Status: Open'];
+    samples.slice(0,4).forEach(s=>{
+      const li = document.createElement('li');
+      li.style.padding='8px 10px';
+      li.style.borderRadius='8px';
+      li.style.margin='6px 0';
+      li.style.background='rgba(255,255,255,0.02)';
+      li.textContent = s;
+      ul.appendChild(li);
+    });
+    wrap.appendChild(ul);
+    tile.appendChild(wrap);
+  }
+
+  // helpers
+  function roundRect(ctx,x,y,w,h,r){
+    const radius = r || 6;
+    ctx.beginPath();
+    ctx.moveTo(x+radius,y);
+    ctx.arcTo(x+w,y,x+w,y+h,radius);
+    ctx.arcTo(x+w,y+h,x,y+h,radius);
+    ctx.arcTo(x,y+h,x,y,radius);
+    ctx.arcTo(x,y,x+w,y,radius);
+    ctx.closePath();
+  }
+
+  // Generate palette for pie/donut
+  function generatePalette(n=6){
+    const base = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim();
+    const acc = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+    const result = [];
+    const b = hexToRgb(base);
+    const a = hexToRgb(acc);
+    for(let i=0;i<n;i++){
+      const mix = i%2===0 ? mixColors(b,a, i/n * 0.6) : mixColors(a,b, i/n * 0.6);
+      result.push(rgbToHex(mix.r,mix.g,mix.b));
+    }
+    return result;
+  }
+
+  function mixColors(c1, c2, t){
+    return {
+      r: Math.round(c1.r*(1-t) + c2.r*t),
+      g: Math.round(c1.g*(1-t) + c2.g*t),
+      b: Math.round(c1.b*(1-t) + c2.b*t)
+    };
+  }
+
+  // Render tile based on config
+  function renderTile(tile, cfg){
+    tile.classList.remove('selected');
+    if(cfg.visual === 'bar') drawBarChart(tile,cfg);
+    else if(cfg.visual === 'line') drawLineChart(tile,cfg);
+    else if(cfg.visual === 'pie') drawPieChart(tile,cfg);
+    else if(cfg.visual === 'donut') drawDonutChart(tile,cfg);
+    else if(cfg.visual === 'waterfall') drawWaterfallChart(tile,cfg);
+    else if(cfg.visual === 'filter') drawFilter(tile,cfg);
+    else drawKPI(tile,cfg);
+  }
+
+  // Build randomized tileConfigs based on dashboard type
+  function randomizeTilesForType(type){
+    const typeMap = {
+      Sales: ['kpi','bar','donut','line','bar','filter'],
+      Purchase: ['kpi','bar','waterfall','line','donut','filter'],
+      Finance: ['kpi','waterfall','line','bar','donut','kpi'],
+      Inventory: ['kpi','bar','donut','filter','bar','line']
+    };
+    const blueprint = typeMap[type] || DEFAULT_TILES;
+    tileConfigs = blueprint.map(v => ({
+      visual: v,
+      title: `${type} ${capitalize(v)}`,
+      subtitle: 'Auto',
+      data: sampleSeries(6)
+    }));
+  }
+
+  // Randomize theme slightly for refresh
+  function jitterTheme(){
+    // slightly change HSL of primary & accent
+    const p = hexToRgb(theme.primary);
+    const a = hexToRgb(theme.accent);
+    const ph = rgbToHsl(p.r,p.g,p.b);
+    const ah = rgbToHsl(a.r,a.g,a.b);
+    ph.h = (ph.h + (Math.random()*40 - 20) + 360) % 360;
+    ah.h = (ah.h + (Math.random()*40 - 20) + 360) % 360;
+    const np = hslToRgb(ph.h, Math.min(100, Math.max(30, ph.s + (Math.random()*8-4))), Math.min(90, Math.max(30, ph.l + (Math.random()*8-4))));
+    const na = hslToRgb(ah.h, Math.min(100, Math.max(30, ah.s + (Math.random()*8-4))), Math.min(90, Math.max(30, ah.l + (Math.random()*8-4))));
+    theme.primary = rgbToHex(np.r,np.g,np.b);
+    theme.accent = rgbToHex(na.r,na.g,na.b);
+    applyThemeVars(theme);
+  }
+
+  // Render whole dashboard
+  function renderAll(){
+    titleText.textContent = `${dashboardType.value} Dashboard`;
+    subtitleText.textContent = `${dashboardType.value} • ${pageSize.value}`;
+    tiles.forEach((tile, idx) => {
+      const cfg = tileConfigs[idx] || {visual:'kpi', title:'Untitled', data: sampleSeries(6)};
+      renderTile(tile, cfg);
+    });
+  }
+
+  // Helpers
+  function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
+
+  // Event bindings
+  generateBtn.addEventListener('click', async () => {
+    // set page size
+    setPageSize(pageSize.value);
+    // use extracted palette
+    if(logoImage){
+      dominant = extractColorsFromImage(logoImage, 3);
+    } else {
+      // if no logo, create random palette
+      dominant = [randomColor(), randomColor(), randomColor()];
+    }
+    buildThemeFromPalette(dominant);
+    randomizeTilesForType(dashboardType.value);
+    renderAll();
+    // set client logo if uploaded
+    if(logoImage){
+      clientLogo.src = logoImage.src;
+    } else {
+      clientLogo.src = '';
+    }
+  });
+
+  // Refresh creates new theme & reshuffles visuals
+  function doRefresh(){
+    // If we have a logo, slightly vary extracted palette; otherwise new random
+    if(logoImage){
+      // slightly mutate palette by shifting hue
+      dominant = dominant.map(hex => shadeHex(hex, 8 + Math.random()*18));
+    } else {
+      dominant = [randomColor(), randomColor(), randomColor()];
+    }
+    buildThemeFromPalette(dominant);
+    jitterTheme();
+    // re-shuffle visuals a bit
+    for(let i=0;i<tileConfigs.length;i++){
+      if(Math.random() > 0.5) tileConfigs[i].visual = randomFrom(['bar','line','donut','pie','waterfall','kpi','filter']);
+      tileConfigs[i].data = sampleSeries(6);
+    }
+    renderAll();
+  }
+
+  refreshBtn.addEventListener('click', () => doRefresh());
+  refreshSmall.addEventListener('click', () => doRefresh());
+
+  // logo upload
+  logoInput.addEventListener('change', (e) => {
+    const f = e.target.files && e.target.files[0];
+    if(!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        logoImage = img;
+        // show preview small
+        clientLogo.src = img.src;
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+
+  // tile click selection
+  tiles.forEach((tile, idx) => {
+    tile.addEventListener('click', () => {
+      tiles.forEach(t => t.classList.remove('selected'));
+      tile.classList.add('selected');
+      selectedTileIndex = idx;
+    });
+  });
+
+  // change visual via visualOptions
+  visualButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const v = btn.getAttribute('data-visual');
+      tileConfigs[selectedTileIndex].visual = v;
+      tileConfigs[selectedTileIndex].data = sampleSeries(6);
+      renderTile(tiles[selectedTileIndex], tileConfigs[selectedTileIndex]);
+    });
+  });
+
+  // initial setup
+  function init(){
+    // create default configs
+    tileConfigs = Array.from({length:6}, (_,i) => ({
+      visual: DEFAULT_TILES[i] || 'kpi',
+      title: 'Sample',
+      data: sampleSeries(6)
+    }));
+    setPageSize(pageSize.value);
+
+    // initial render
+    buildThemeFromPalette(dominant);
+    renderAll();
+
+    // if window resized, recompute scale & re-render canvases
+    window.addEventListener('resize', () => {
+      setPageSize(pageSize.value);
+      renderAll();
+    });
+  }
+
+  // small helpers
+  function randomColor(){ return '#'+Math.floor(Math.random()*0xffffff).toString(16).padStart(6,'0'); }
+  function randomFrom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  // start
+  init();
+
+})();
+
+  </script>
+</body>
+</html>

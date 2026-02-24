@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Theme Generator</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Dashboard Theme Generator</h1>
+            <p>Create beautiful, branded dashboards instantly</p>
+        </header>
+
+        <div class="config-panel" id="configPanel">
+            <div class="form-group">
+                <label for="dashboardType">Dashboard Type</label>
+                <select id="dashboardType">
+                    <option value="">Select Dashboard Type</option>
+                    <option value="sales">Sales Dashboard</option>
+                    <option value="purchase">Purchase Dashboard</option>
+                    <option value="finance">Finance Dashboard</option>
+                    <option value="inventory">Inventory Dashboard</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="pageSize">Dashboard Page Size</label>
+                <select id="pageSize">
+                    <option value="">Select Page Size</option>
+                    <option value="16:9">16:9 (1920 x 1080)</option>
+                    <option value="4:3">4:3 (1600 x 1200)</option>
+                    <option value="standard">Standard (1280 x 720)</option>
+                    <option value="lette3r">Letter (1280 x 1656)</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+
+            <div class="form-group custom-size-group" id="customSizeGroup" style="display: none;">
+                <label>Custom Page Size</label>
+                <div class="custom-size-inputs">
+                    <input type="number" id="customWidth" placeholder="Width (px)" min="800" max="3840">
+                    <span>×</span>
+                    <input type="number" id="customHeight" placeholder="Height (px)" min="600" max="2160">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="textTheme">Text Theme</label>
+                <select id="textTheme">
+                    <option value="black">Black Text</option>
+                    <option value="theme">Theme Colors</option>
+                    <option value="white">White Text</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="logoUpload">Upload Client Logo</label>
+                <div class="upload-area" id="uploadArea">
+                    <input type="file" id="logoUpload" accept="image/*">
+                    <div class="upload-text">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="17 8 12 3 7 8"></polyline>
+                            <line x1="12" y1="3" x2="12" y2="15"></line>
+                        </svg>
+                        <p>Click to upload or drag and drop</p>
+                        <span>PNG, JPG up to 5MB</span>
+                    </div>
+                    <img id="logoPreview" class="logo-preview" style="display:none;">
+                </div>
+            </div>
+
+            <button class="btn btn-primary" id="generateBtn">Generate Dashboard Theme</button>
+        </div>
+
+        <div class="dashboard-container" id="dashboardContainer" style="display:none;">
+            <div class="dashboard-header">
+                <div class="logo-container">
+                    <img id="dashboardLogo" src="" alt="Client Logo">
+                </div>
+                <h2 id="dashboardTitle">Dashboard</h2>
+                
+                <div class="filters-container" id="filtersContainer">
+                    <div class="filter-item">
+                        <label>Date Range</label>
+                        <select class="filter-select" id="dateFilter">
+                            <option value="all">All Time</option>
+                            <option value="today">Today</option>
+                            <option value="week">This Week</option>
+                            <option value="month">This Month</option>
+                            <option value="quarter">This Quarter</option>
+                            <option value="year">This Year</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-item">
+                        <label>Region</label>
+                        <select class="filter-select" id="regionFilter">
+                            <option value="all">All Regions</option>
+                            <option value="north">North</option>
+                            <option value="south">South</option>
+                            <option value="east">East</option>
+                            <option value="west">West</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-item">
+                        <label>Customer Type</label>
+                        <select class="filter-select" id="customerFilter">
+                            <option value="all">All Customers</option>
+                            <option value="new">New</option>
+                            <option value="returning">Returning</option>
+                            <option value="vip">VIP</option>
+                        </select>
+                    </div>
+                    
+                    <div class="filter-item">
+                        <label>Category</label>
+                        <select class="filter-select" id="categoryFilter">
+                            <option value="all">All Categories</option>
+                            <option value="electronics">Electronics</option>
+                            <option value="clothing">Clothing</option>
+                            <option value="food">Food & Beverage</option>
+                            <option value="home">Home & Garden</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="visual-selector" id="visualSelector">
+                    <h3>Change Visual</h3>
+                    <div class="visual-options">
+                        <button class="visual-option" data-visual="bar" title="Bar Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="4" y="12" width="4" height="8"></rect>
+                                <rect x="10" y="8" width="4" height="12"></rect>
+                                <rect x="16" y="4" width="4" height="16"></rect>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="line" title="Line Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="pie" title="Pie Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21.21 15.89A10 10 0 1 1 8 2.83"></path>
+                                <path d="M22 12A10 10 0 0 0 12 2v10z"></path>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="doughnut" title="Doughnut Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <circle cx="12" cy="12" r="4"></circle>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="area" title="Area Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 18 L9 12 L15 15 L21 9" stroke-width="2"/>
+                                <path d="M3 18 L9 12 L15 15 L21 9 L21 18 Z" fill="currentColor" opacity="0.3"/>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="stacked-bar" title="Stacked Bar Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="4" y="8" width="4" height="12" opacity="0.7"></rect>
+                                <rect x="4" y="4" width="4" height="4" opacity="1"></rect>
+                                <rect x="10" y="10" width="4" height="10" opacity="0.7"></rect>
+                                <rect x="10" y="6" width="4" height="4" opacity="1"></rect>
+                                <rect x="16" y="12" width="4" height="8" opacity="0.7"></rect>
+                                <rect x="16" y="8" width="4" height="4" opacity="1"></rect>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="column" title="Clustered Column">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="3" y="8" width="3" height="12"></rect>
+                                <rect x="7" y="10" width="3" height="10" opacity="0.7"></rect>
+                                <rect x="13" y="6" width="3" height="14"></rect>
+                                <rect x="17" y="9" width="3" height="11" opacity="0.7"></rect>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="scatter" title="Scatter Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <circle cx="5" cy="15" r="2"></circle>
+                                <circle cx="10" cy="8" r="2"></circle>
+                                <circle cx="15" cy="12" r="2"></circle>
+                                <circle cx="19" cy="6" r="2"></circle>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="waterfall" title="Waterfall Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="3" y="14" width="3" height="6"></rect>
+                                <rect x="8" y="10" width="3" height="4"></rect>
+                                <rect x="13" y="12" width="3" height="2"></rect>
+                                <rect x="18" y="8" width="3" height="12"></rect>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="funnel" title="Funnel Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M4 4 L20 4 L17 10 L7 10 Z"></path>
+                                <path d="M7 10 L17 10 L15 15 L9 15 Z" opacity="0.8"></path>
+                                <path d="M9 15 L15 15 L13 20 L11 20 Z" opacity="0.6"></path>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="gauge" title="Gauge">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2 A10 10 0 0 1 22 12"></path>
+                                <path d="M12 2 A10 10 0 0 0 2 12"></path>
+                                <line x1="12" y1="12" x2="17" y2="7"></line>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="treemap" title="Treemap">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                                <rect x="2" y="2" width="10" height="10"></rect>
+                                <rect x="14" y="2" width="8" height="6" opacity="0.8"></rect>
+                                <rect x="14" y="10" width="8" height="4" opacity="0.6"></rect>
+                                <rect x="2" y="14" width="6" height="8" opacity="0.7"></rect>
+                                <rect x="10" y="14" width="12" height="8" opacity="0.5"></rect>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="ribbon" title="Ribbon Chart">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M2 8 Q6 4 10 8 Q14 12 18 8 Q22 4 22 8 L22 16 Q22 20 18 16 Q14 12 10 16 Q6 20 2 16 Z" fill="currentColor" opacity="0.3"></path>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="kpi" title="KPI Card">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                                <text x="12" y="16" text-anchor="middle" font-size="8" fill="currentColor">KPI</text>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="card" title="Multi-row Card">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="5" rx="1"></rect>
+                                <rect x="3" y="10" width="18" height="5" rx="1"></rect>
+                                <rect x="3" y="17" width="18" height="5" rx="1"></rect>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="table" title="Table">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                                <line x1="3" y1="9" x2="21" y2="9"></line>
+                                <line x1="3" y1="15" x2="21" y2="15"></line>
+                                <line x1="12" y1="3" x2="12" y2="21"></line>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="matrix" title="Matrix">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="3" width="18" height="18" rx="2"></rect>
+                                <line x1="3" y1="9" x2="21" y2="9"></line>
+                                <line x1="3" y1="15" x2="21" y2="15"></line>
+                                <line x1="9" y1="3" x2="9" y2="21"></line>
+                                <line x1="15" y1="3" x2="15" y2="21"></line>
+                            </svg>
+                        </button>
+                        <button class="visual-option" data-visual="slicer" title="Slicer">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="4" y="5" width="16" height="3" rx="1"></rect>
+                                <rect x="4" y="11" width="16" height="3" rx="1" fill="currentColor"></rect>
+                                <rect x="4" y="17" width="16" height="3" rx="1"></rect>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="dashboard-actions">
+                    <button class="btn btn-refresh" id="refreshBtn">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <polyline points="23 4 23 10 17 10"></polyline>
+                            <polyline points="1 20 1 14 7 14"></polyline>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
+                        </svg>
+                        Refresh
+                    </button>
+                    <button class="btn btn-secondary" id="backBtn">Back</button>
+                </div>
+            </div>
+
+            <div class="dashboard-content" id="dashboardContent">
+                <!-- Dashboard visuals will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
